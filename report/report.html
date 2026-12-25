@@ -2,28 +2,165 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Show Ekart exactly which hubs and pincodes fake the first delivery attempt</title>
+  <title>Find the Ekart hubs where "customer not available" has no call behind it</title>
   <style>
-    @page { margin: 18mm; }
-    body { font: 11pt/1.5 Georgia, serif; color: #222; max-width: 680px; margin: 0 auto; }
-    h1 { font-size: 22pt; margin: 0 0 4px; }
-    h2 { font: 600 13pt Helvetica, Arial, sans-serif; margin: 24px 0 6px; }
-    .sub, .note { font: 9pt Helvetica, Arial, sans-serif; color: #666; }
-    table { border-collapse: collapse; width: 100%; font: 9.5pt Helvetica, Arial, sans-serif; }
-    th, td { border-bottom: 1px solid #ddd; padding: 5px 8px; text-align: left; }
+    @page { size: A4; margin: 18mm; }
+    body { font: 10.5pt/1.5 Georgia, serif; color: #1d2329; max-width: 680px; margin: 0 auto; }
+    h1 { font: 600 20pt/1.2 Helvetica, Arial, sans-serif; margin: 0 0 6px; }
+    h2 { font: 600 13pt Helvetica, Arial, sans-serif; margin: 22px 0 6px; }
+    p { margin: 0 0 8px; }
+    .sub, .note { font: 9pt Helvetica, Arial, sans-serif; color: #5f6f7d; }
+    .synthetic { font: 600 9.5pt Helvetica, Arial, sans-serif; background: #fbf0d0; color: #753f07; padding: 6px 10px; border-radius: 6px; margin: 10px 0 14px; }
+    .big { font: 400 26pt Helvetica, Arial, sans-serif; color: #1a54b8; margin: 0; }
+    table { border-collapse: collapse; width: 100%; font: 9pt Helvetica, Arial, sans-serif; margin: 6px 0 10px; }
+    th, td { border-bottom: 1px solid #dde3e8; padding: 4px 6px; text-align: left; }
+    th { color: #445564; font-weight: 600; }
+    td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
     img { max-width: 100%; }
+    blockquote { margin: 6px 0 10px; padding-left: 12px; border-left: 3px solid #ccd3db; font-style: italic; }
+    ul, ol { margin: 0 0 8px; padding-left: 20px; }
+    .page { break-before: page; }
+    code { font-size: 9pt; }
   </style>
 </head>
 <body>
-  <h1>Show Ekart exactly which hubs and pincodes fake the first delivery attempt</h1>
-  <p class="sub">An independent project on Flipkart by Aditya Gupta, NSUT. Synthetic data.</p>
-  <h2>Problem</h2><p>REPLACE: problem and public evidence.</p>
-  <h2>The customer</h2><p>REPLACE: who feels it, where in their journey, real quotes.</p>
-  <h2>Product thinking</h2><p>REPLACE: why this first, success and guardrail metrics, smallest version, trade-off.</p>
-  <h2>Approach</h2><p>REPLACE: data, SQL, model, prototype.</p>
-  <h2>Findings</h2><p>REPLACE: numbers from the code, with a table or chart.</p>
-  <h2>Recommendation</h2><p>REPLACE: what to change, who owns it, expected impact, how to test it.</p>
-  <h2>How I used AI</h2><p>REPLACE: what Claude generated, what was checked by hand, one correction.</p>
-  <p class="note">Not affiliated with or endorsed by Flipkart.</p>
+  <h1>Find the Ekart hubs where "customer not available" has no call behind it</h1>
+  <p class="sub">An independent project on Flipkart by Aditya Gupta, B.Tech, NSUT. Not affiliated with or endorsed by Flipkart.</p>
+  <p class="synthetic">Synthetic data: 9,000 first delivery attempts in one made-up region, generated to match public facts. The findings show the method, not Flipkart's real numbers.</p>
+
+  <h2>The question</h2>
+  <p>Which hubs and pincodes report failed first delivery attempts that no call and no movement evidence supports?</p>
+  <p>When a first attempt fails, the reason ("customer not available", "pincode-address mismatch") is typed in by the
+    last mile. Nobody checks it against the call log or the hub scans. In the ~15 buyer reviews Muse read, failed
+    delivery attempts were the joint top complaint (about 5 of 15). One reviewer wrote:</p>
+  <blockquote>"My package sat 16 km away for over a week with false 'Pincode-Address mismatch' and fake 'Delivery Unsuccessful' updates—without a single call from a delivery agent."
+    <span class="note">(App Store review mirrored on mwm.ai/apps/flipkart-online-shopping-app/742044692)</span></blockquote>
+  <p>Each fake attempt costs a paid trip again and often a support contact, at a time when Walmart has asked Flipkart
+    to reach EBITDA breakeven by end-FY27 (inc42.com). It also loses the buyer a day: in Tier 2+ cities, which gave
+    ~60% of Big Billion Days 2026 buyers (tamtam.ai, clickpost.ai), that buyer often waits at home for it.</p>
+
+  <h2>The customer</h2>
+  <p>A buyer in a smaller town who stays home on the delivery day. Their journey: "Out for delivery" in the morning, no
+    call, then in the evening "Delivery unsuccessful: customer not available". They know it is false, but the app gives
+    them no way to say so. The order is rescheduled, they chat with support, and the parcel arrives days late. In this
+    sample, 46.3% of shipments with an unsupported failed attempt led to a support contact, against 12.4% where the
+    failure had a call and a departure scan.</p>
+
+  <h2>Data</h2>
+  <p>Hub-level attempt records are internal to Ekart, so the data is synthetic (fixed seed, <code>generate_dataset.py</code>):
+    12 hubs, 120 pincodes, 9 Nov to 20 Dec 2026, six tables: hubs, pincodes, attempts (10,278 rows, first attempts and
+    re-attempts), calls (6,282), hub scans (19,075) and support contacts (214). It is shaped to two public facts: ~60%
+    of shipments go to Tier 2+ pincodes, and fakes rise with distance from the hub (the "16 km away" review). Failure
+    rates, fake rates and costs are my assumptions. A separate answer key (<code>model/truth.csv</code>, which faked
+    attempts were fake) exists only because the data is synthetic; it is used to score the rule and nothing else.</p>
+
+  <h2>Method</h2>
+  <p><b>The evidence rule (v1).</b> A failed first attempt is <i>unsupported</i> when, on the attempt day and before the
+    failure was reported, there was (1) no call to the customer and (2) no hub-departure scan. One signal missing is
+    <i>weak evidence</i>. Two hard signals only, because GPS traces and call content are messy; this follows the idea's
+    trade-off.</p>
+  <p><b>SQL</b> (8 named Postgres queries on Neon, <code>sql/queries.sql</code>): EXISTS joins of attempts to calls and
+    scans, RANK() for hub ranking and the pincode drill-down within a hub, LAG() for the week-on-week change, running
+    totals and window MAX() for days to delivery.</p>
+  <p><b>Python</b> (<code>model/evidence.py</code>): the same rule in pandas (a test checks both give the same counts),
+    an IsolationForest anomaly score on call length, minutes from departure to report, report hour and distance, and
+    scoring against the answer key.</p>
+
+  <div class="page"></div>
+  <h2>Findings</h2>
+  <p class="big">40.5% vs 14.8%</p>
+  <p>Hub 03 reported 126 failed first attempts; 51 of them (40.5%) had no call and no departure scan. Across the region
+    the share was 14.8% (164 of 1,109). Hub 03 and Hub 08 together hold 58.5% of all unsupported attempts.</p>
+  <img src="hub_chart.png" alt="Bar chart: share of failed first attempts with no call and no departure scan, by hub. Hub 03 40.5%, Hub 08 31.0%, region 14.8%, Hub 11 3.7% despite a 21.7% failure rate.">
+
+  <p><b>1. Ranking by failure rate blames the wrong hub.</b> Hub 11 has the second-highest failure rate (21.7%) but
+    ranks 10th of 12 on unsupported attempts (3.7%): its failures come with calls and scans, so they look genuine.
+    Against the answer key, the unsupported rate ranks hubs almost exactly by their true fake rate (Spearman 0.97);
+    the raw failure rate does not (0.35).</p>
+
+  <table>
+    <thead><tr><th>Hub</th><th>Tier</th><th class="n">Failed first attempts</th><th class="n">Unsupported</th><th class="n">Rank, unsupported</th><th class="n">Rank, failure rate</th></tr></thead>
+    <tbody>
+      <tr><td>Hub 03</td><td>Tier 3</td><td class="n">27.8%</td><td class="n">40.5%</td><td class="n">1</td><td class="n">1</td></tr>
+      <tr><td>Hub 08</td><td>Tier 2</td><td class="n">19.4%</td><td class="n">31.0%</td><td class="n">2</td><td class="n">3</td></tr>
+      <tr><td>Hub 10</td><td>Tier 3</td><td class="n">15.8%</td><td class="n">16.7%</td><td class="n">3</td><td class="n">4</td></tr>
+      <tr><td>Hub 11</td><td>Tier 3</td><td class="n">21.7%</td><td class="n">3.7%</td><td class="n">10</td><td class="n">2</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>2. Inside a hub, it is a few far pincodes.</b> Hub 03's three pincodes 11 km or more from the hub hold 51.0% of
+    its unsupported attempts; pincode 990309, 17.8 km out, alone has 13 (25.5%). Region-wide, the unsupported share
+    rises from 10.5% within 5 km to 24.3% at 15 km and more.</p>
+
+  <p><b>3. "Customer not available" is where it hides.</b> It accounts for 64.6% of unsupported attempts;
+    "pincode-address mismatch" has the highest unsupported share of any reason (23.6%). "Customer refused" has none,
+    because a refusal needs the rider at the door.</p>
+
+  <p><b>4. The customer pays in days.</b></p>
+  <table>
+    <thead><tr><th>Failed first attempt</th><th class="n">Shipments</th><th class="n">Extra days to delivery</th><th class="n">Waited 3+ days</th><th class="n">Contacted support</th></tr></thead>
+    <tbody>
+      <tr><td>No call, no departure scan</td><td class="n">164</td><td class="n">2.37</td><td class="n">42.1%</td><td class="n">46.3%</td></tr>
+      <tr><td>One signal missing</td><td class="n">147</td><td class="n">2.05</td><td class="n">30.6%</td><td class="n">26.5%</td></tr>
+      <tr><td>Call and departure scan</td><td class="n">798</td><td class="n">1.55</td><td class="n">9.5%</td><td class="n">12.4%</td></tr>
+    </tbody>
+  </table>
+
+  <p><b>5. Cost.</b> The 164 unsupported attempts were followed by 189 re-attempts and 76 support contacts in six weeks.
+    At my assumed ₹40 per re-attempt and ₹60 per contact, that is ₹12,120 for this one sample region; the prototype
+    lets you change both costs.</p>
+
+  <div class="page"></div>
+  <p><b>6. How good is the rule?</b> Scored against the answer key (259 faked attempts among 1,109 failures):</p>
+  <table>
+    <thead><tr><th>Rule</th><th class="n">Flagged</th><th class="n">Fakes caught</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">Genuine failures flagged</th></tr></thead>
+    <tbody>
+      <tr><td>No call and no departure scan (v1)</td><td class="n">164</td><td class="n">163</td><td class="n">99.4%</td><td class="n">62.9%</td><td class="n">1 (0.1%)</td></tr>
+      <tr><td>No call or no departure scan</td><td class="n">311</td><td class="n">249</td><td class="n">80.1%</td><td class="n">96.1%</td><td class="n">62 (7.3%)</td></tr>
+    </tbody>
+  </table>
+  <p>The strict rule almost never accuses a genuine failure but misses a third of fakes (riders who left the hub, or
+    placed a 1–4 second "ghost" call). The loose rule catches nearly all fakes but would flag 62 genuine failures. That
+    is why v1 uses the strict rule and flags hubs, not riders. Precision this high is a property of synthetic data
+    where I decided genuine failures nearly always leave evidence; real data will be noisier.</p>
+  <p>The anomaly score, used as a review queue for attempts the strict rule lets through, found 9 fakes in its top 25,
+    against a 10.2% base rate among those attempts. Useful as a v2 audit list, not as a verdict.</p>
+
+  <h2>Recommendation</h2>
+  <ol>
+    <li><b>Add "unsupported first-attempt share" to the weekly last-mile MIS, by hub.</b> Owner: supply-chain analytics.
+      Impact: the audit list moves from the hubs with the most failures to the hubs with the least evidence (here,
+      Hub 08 replaces Hub 11). Test: run it in shadow mode for four weeks, have ops audit the top two and a random
+      control hub each week, and check that audited hubs' unsupported share falls while the control's does not.</li>
+    <li><b>Audit by pincode, starting with the far ones.</b> Owner: regional last-mile operations. Impact: in Hub 03,
+      three pincodes explain half the problem; route or staffing fixes there are cheaper than hub-wide action.</li>
+    <li><b>Stop showing an unverified reason to the customer.</b> Owner: Flipkart tracking product team. When an attempt
+      has neither signal, show "attempt not confirmed, first on tomorrow's route" and ask "Were you home?". One tap
+      adds the customer's word as a third signal. Test: A/B on one region, primary metric support contacts per failed
+      attempt, guardrail re-attempt success rate.</li>
+  </ol>
+
+  <h2>Product thinking</h2>
+  <p><b>Why first:</b> it is the loudest review complaint and every fake attempt costs a paid trip again, using data Ekart
+    already captures (call logs and gate scans). <b>Success metric:</b> unsupported share of failed first attempts, by
+    hub, week on week. <b>Guardrail:</b> genuine failures wrongly flagged (0.1% here with the strict rule); v1 names
+    hubs, never individual riders. <b>Smallest version:</b> one region, two hard signals, a weekly ranking. <b>Trade-off:</b>
+    the strict rule gives up a third of the fakes to keep false accusations near zero.</p>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>Synthetic data: the fake rates, the distance effect and the costs are my assumptions. Real numbers will differ.</li>
+    <li>Real call logs and scans have gaps (dead phones, missed gate scans); those would raise false flags, which is why
+      the output is a hub ranking for audit, not a penalty.</li>
+    <li>A rider who scans out and places a ghost call passes the v1 rule; the anomaly score only partly covers this.</li>
+    <li>No phone walk-through of the tracking screens; the customer journey comes from reviews in RESEARCH.md.</li>
+  </ul>
+
+  <h2>How I used AI and how I checked it</h2>
+  <p>Claude wrote the generator, SQL, Python and prototype from my plan. I checked that the pandas rule and the SQL give
+    the same counts (a test), re-ran every number in this report from the code, and read the queries line by line. One
+    correction: the first draft of the flagged-attempt list sorted "weak" above "unsupported" because the sort was
+    alphabetical descending; I changed it so unsupported attempts come first.</p>
+  <p class="note">Sources: RESEARCH.md (mwm.ai reviews; tamtam.ai; clickpost.ai; moneycontrol.com; inc42.com). Code and data: sql/queries.sql, model/evidence.py, data/*.csv.</p>
 </body>
 </html>

@@ -1,0 +1,41 @@
+{
+  "failed_first_attempts": 1109,
+  "true_fakes": 259,
+  "rule_both_missing": {
+    "flagged": 164,
+    "true_fakes_caught": 163,
+    "precision_pct": 99.4,
+    "recall_pct": 62.9,
+    "genuine_flagged": 1,
+    "genuine_flagged_pct": 0.1
+  },
+  "rule_either_missing": {
+    "flagged": 311,
+    "true_fakes_caught": 249,
+    "precision_pct": 80.1,
+    "recall_pct": 96.1,
+    "genuine_flagged": 62,
+    "genuine_flagged_pct": 7.3
+  },
+  "anomaly_review_top25": {
+    "reviewed": 25,
+    "fakes_found": 9,
+    "base_rate_pct": 10.2
+  },
+  "hub_rank_corr_with_true_fake_rate": {
+    "raw_failure_rate": 0.35,
+    "unsupported_rate": 0.97
+  },
+  "true_top2_hubs": [
+    "H03",
+    "H08"
+  ],
+  "top2_by_raw_failure_rate": [
+    "H03",
+    "H11"
+  ],
+  "top2_by_unsupported_rate": [
+    "H03",
+    "H08"
+  ]
+}

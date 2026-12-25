@@ -1,0 +1,14 @@
+{
+  "H03": "Audit this week. 51 of 126 failed first attempts (40.5%) had no call and no departure scan, against 14.8% for the region. Start with pincode 990309 (17.8 km out, 13 unsupported) and pincode 990310 (15.8 km out, 8 unsupported).",
+  "H08": "Audit this week. 45 of 145 failed first attempts (31.0%) had no call and no departure scan, against 14.8% for the region. Start with pincode 990810 (13 km out, 10 unsupported) and pincode 990803 (8.9 km out, 8 unsupported).",
+  "H10": "Watch. 16.7% unsupported, a little above the region's 14.8%. Top pincodes: pincode 991009 (18.8 km out, 2 unsupported) and pincode 991002 (6.6 km out, 2 unsupported).",
+  "H12": "Watch. 15.1% unsupported, a little above the region's 14.8%. Top pincodes: pincode 991209 (15.9 km out, 3 unsupported) and pincode 991210 (12.2 km out, 2 unsupported).",
+  "H02": "No action. 10.7% unsupported, below the region's 14.8%.",
+  "H04": "No action. 10.2% unsupported, below the region's 14.8%.",
+  "H01": "No action. 8.6% unsupported, below the region's 14.8%.",
+  "H09": "No action. 6.7% unsupported, below the region's 14.8%.",
+  "H06": "No action. 6.4% unsupported, below the region's 14.8%.",
+  "H11": "No action. 3.7% unsupported, below the region's 14.8%; its 21.7% failure rate is backed by calls and scans.",
+  "H05": "No action. 3.4% unsupported, below the region's 14.8%.",
+  "H07": "No action. 0.0% unsupported, below the region's 14.8%."
+}

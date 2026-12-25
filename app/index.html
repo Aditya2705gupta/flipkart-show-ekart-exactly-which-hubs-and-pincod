@@ -1,24 +1,248 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Show Ekart exactly which hubs and pincodes fake the first delivery attempt</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <style>
-    :root { --page: #f0f2f5; --panel: #fff; --text: #1c1e21; --text-2: #65676b; --line: #e4e6eb; --blue: #0866ff; }
+    /* Hub design master (templates/design/tokens.css), accent set to Flipkart blue. */
+    :root {
+      --font: "Roboto", -apple-system, "Segoe UI", Arial, sans-serif;
+      --bg: #f1f4f7; --surface: #fff; --surface-2: #e9eef2; --line: rgba(5, 54, 89, .1); --line-strong: #ccd3db;
+      --text: #0a1317; --text-2: #445564; --text-3: #5f6f7d;
+      --accent: #2263d6; --accent-ink: #fff; --accent-soft: #e6effd; --accent-text: #1a54b8;
+      --pos: #0d7a24; --pos-soft: #dff2e3; --warn: #753f07; --warn-soft: #fbf0d0; --neg: #b3112e; --neg-soft: #fbe3e6;
+      --track: #e1e6eb; --bar: #a4b0bc; --focus: #0064e0;
+      --stage: #0a1317; --on-stage: #fff; --on-stage-2: rgba(255, 255, 255, .64); --stage-line: rgba(255, 255, 255, .14); --stage-accent: #8db5ff;
+      --slate: #26303d;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .1), 0 2px 8px rgba(0, 0, 0, .1);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .1), 0 2px 12px rgba(0, 0, 0, .1);
+      --shadow-high: 0 2px 2px rgba(0, 0, 0, .1), 0 8px 24px rgba(0, 0, 0, .1);
+      --shadow-device: 0 12px 24px rgba(0, 0, 0, .2), 0 40px 80px rgba(0, 0, 0, .35);
+      --panel: var(--surface);
+      /* the phone keeps Flipkart's own light look in both themes */
+      --fk-blue: #2874f0; --fk-yellow: #ffe11b; --fk-bg: #f1f3f6; --fk-text: #212121; --fk-text-2: #717478; --fk-line: #e7e8ea;
+      --fk-green: #26a541; --fk-red: #c2282f; --fk-amber-bg: #fff6d9;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111112; --surface: #1f1f22; --surface-2: #28292c; --line: rgba(242, 244, 246, .1); --line-strong: #494d53;
+      --text: #dfe2e5; --text-2: #b0b5bb; --text-3: #8f959d;
+      --accent: #4d8ef5; --accent-soft: #1a2740; --accent-text: #9cc0ff;
+      --pos: #5cc08f; --pos-soft: #16291e; --warn: #f2c00b; --warn-soft: #2e2711; --neg: #ff8a93; --neg-soft: #3a1d20;
+      --track: #2c2e33; --bar: #6f747c; --focus: #3e9efb; --stage: #000; --slate: #090b10;
+      --shadow-low: 0 1px 1px rgba(0, 0, 0, .2), 0 2px 8px rgba(0, 0, 0, .2);
+      --shadow-med: 0 1px 2px rgba(0, 0, 0, .2), 0 2px 12px rgba(0, 0, 0, .2);
+    }
     * { box-sizing: border-box; }
-    body { font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: var(--text); background: var(--page); }
-    header, main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-    header { display: flex; align-items: center; gap: 12px; padding-top: 24px; }
-    h1 { font-size: 22px; margin: 0; flex: 1; }
-    .panel { background: var(--panel); border-radius: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.12); padding: 20px; margin: 16px 0; }
-    .btn { border: 0; border-radius: 6px; padding: 8px 12px; font: 600 14px system-ui, sans-serif; background: var(--line); cursor: pointer; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    footer { color: var(--text-2); font-size: 13px; padding-bottom: 32px; }
-    dialog { border: 0; border-radius: 10px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-sizing: border-box; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
-    dialog dt { font-weight: 600; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
-    :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/20px var(--font); }
+    button, select, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .num, td.n, th.n { font-variant-numeric: tabular-nums; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 0 32px; }
+    h2 { font-size: 17px; line-height: 24px; font-weight: 700; margin: 0 0 12px; }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 12px; min-height: 60px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    .mark { width: 24px; height: 24px; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; flex: none; }
+    .topbar h1 { font-size: 17px; line-height: 24px; font-weight: 700; margin: 0; }
+    .topbar .sub { color: var(--text-2); font-size: 12px; padding-left: 12px; border-left: 1px solid var(--line-strong); }
+    .topbar .actions { margin-left: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 8px; height: 36px; padding: 0 16px; cursor: pointer; font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+    .btn:hover { background: var(--surface-2); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+    .btn-accent:hover { background: var(--accent); filter: brightness(1.06); }
+
+    .switch { position: relative; width: 32px; height: 18px; border-radius: 9px; border: 0; padding: 0; background: var(--line-strong); cursor: pointer; flex: none; }
+    .switch .knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+    .switch[aria-checked="true"] { background: var(--accent); }
+    .switch[aria-checked="true"] .knob { transform: translateX(14px); }
+    @media (prefers-reduced-motion: no-preference) { .switch .knob { transition: transform .175s cubic-bezier(.24, 1, .4, 1); } }
+    .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+
+    /* the stage: the one dark band */
+    .stage { background: var(--stage); color: var(--on-stage); }
+    .stage .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 48px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
+    .kicker { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 4px 12px; border: 1px solid var(--stage-line); border-radius: 99px; font-size: 12px; color: var(--on-stage-2); }
+    .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--stage-accent); }
+    .headline { font-size: 38px; line-height: 46px; font-weight: 400; letter-spacing: -.02em; margin: 0 0 24px; max-width: 560px; }
+    .stat { display: flex; align-items: center; gap: 14px; margin: 0; }
+    .stat > span { flex: 1; min-width: 0; }
+    .stat b { font-size: 42px; line-height: 52px; font-weight: 400; letter-spacing: -.02em; color: var(--stage-accent); font-variant-numeric: tabular-nums; flex: none; }
+    .stat span { font-size: 14px; font-weight: 500; }
+    .stat small { display: block; font-size: 12px; color: var(--on-stage-2); font-weight: 400; }
+    .story { background: var(--surface); color: var(--text); border-radius: 16px; box-shadow: var(--shadow-med); padding: 20px 24px; display: grid; gap: 16px; }
+    .flow-row { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: start; }
+    .flow-row + .flow-row { border-top: 1px solid var(--line); padding-top: 16px; }
+    .flow-label { font-size: 12px; font-weight: 700; color: var(--text-2); padding-top: 4px; }
+    .flow-label.fix { color: var(--pos); }
+    .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 12px; }
+    .flow li { position: relative; padding: 30px 12px 0 0; font-size: 12px; line-height: 16px; font-weight: 500; flex: 1 1 0; min-width: 84px; max-width: 150px; }
+    .flow li::before { content: ""; position: absolute; top: 0; left: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); box-sizing: border-box; }
+    .flow li::after { content: ""; position: absolute; top: 11px; left: 30px; right: 6px; height: 2px; border-radius: 1px; background: var(--line-strong); }
+    .flow li:last-child::after { display: none; }
+    .flow li.bad { color: var(--neg); } .flow li.bad::before { border-color: var(--neg); background: var(--neg-soft); }
+    .flow li.bad::after { background: var(--neg); opacity: .5; }
+    .flow li.new { font-weight: 700; } .flow li.new::before { background: var(--text); border-color: var(--text); }
+    .flow li.good { color: var(--pos); font-weight: 700; } .flow li.good::before { background: var(--pos); border-color: var(--pos); }
+    .flow-note { margin: 0 0 0 56px; font-size: 12px; color: var(--text-2); min-height: 32px; }
+
+    .switchbar { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding-top: 32px; padding-bottom: 24px; }
+    .viewswitch { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 99px; padding: 8px 16px; box-shadow: var(--shadow-low); }
+    .viewswitch .side { color: var(--text-2); cursor: pointer; font-weight: 500; }
+    .viewswitch .side.on { color: var(--text); font-weight: 700; }
+    .live { margin: 0; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .live b { color: var(--text); font-weight: 500; white-space: nowrap; }
+    .live-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #0d8626; box-shadow: 0 0 0 4px var(--pos-soft); }
+    main.wrap { padding-bottom: 64px; }
+    .side-tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 10px; margin-bottom: 8px; background: var(--accent-soft); color: var(--accent-text); }
+    .team .side-tag { background: var(--surface-2); color: var(--text); }
+
+    /* customer view: the phone first, the controls beside it */
+    .cust:not([hidden]) { display: grid; grid-template-columns: 376px minmax(0, 560px); gap: 56px; align-items: start; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; background: var(--surface); }
+    .seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .seg label { padding: 7px 14px; cursor: pointer; font-size: 14px; font-weight: 500; border-left: 1px solid var(--line-strong); }
+    .seg label:first-of-type { border-left: 0; }
+    .seg input:checked + label { background: var(--accent); color: var(--accent-ink); }
+    .seg input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: -2px; }
+    .howto { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-low); padding: 14px 16px 14px 64px; min-height: 84px; font-size: 15px; font-weight: 500; margin: 16px 0; }
+    .howto::before { content: ""; position: absolute; left: 16px; top: 14px; width: 36px; height: 36px; border-radius: 9px; background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='20' x='5' y='2' rx='2' ry='2'/%3E%3Cpath d='M12 18h.01'/%3E%3C/svg%3E") center / 18px no-repeat; }
+    .howto b { display: block; font-size: 12px; color: var(--accent-text); font-weight: 700; margin-bottom: 2px; }
+    .record { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+    .record li { display: grid; grid-template-columns: 88px 1fr; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-3); min-height: 44px; }
+    .record li:first-child { border-top: 0; }
+    .record li b { font-weight: 500; color: var(--text-2); }
+    .record li.shown { color: var(--text); }
+    .record li.now { background: var(--accent-soft); }
+    .record li.bad span { color: var(--neg); }
+    .record li.check span { color: var(--accent-text); font-weight: 500; }
+    .record li.good span { color: var(--pos); font-weight: 500; }
+    .record-head { font-size: 12px; font-weight: 700; color: var(--text-2); margin: 0 0 6px; }
+    .next-row { display: flex; gap: 12px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
+    @media (prefers-reduced-motion: no-preference) { .pulse { animation: nudge 1.6s ease-in-out infinite; } }
+    @keyframes nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(34, 99, 214, .5); } 50% { box-shadow: 0 0 0 6px rgba(34, 99, 214, 0); } }
+
+    /* the phone: Flipkart's order page, always light */
+    .phone { position: relative; width: 360px; height: 720px; border: 8px solid #0d0d0f; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; background: var(--fk-bg); color: var(--fk-text); box-shadow: var(--shadow-device); order: -1; }
+    .phone > * { flex-shrink: 0; }
+    .ph-status { display: flex; justify-content: space-between; padding: 8px 20px 4px; font-size: 12px; font-weight: 700; background: #fff; color: var(--fk-text); }
+    .appbar { display: flex; align-items: center; gap: 12px; padding: 8px 14px 10px; background: #fff; border-bottom: 1px solid var(--fk-line); }
+    .appbar img { height: 24px; width: auto; display: block; }
+    .appbar span { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--fk-text-2); }
+    .ph-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .screen { padding: 10px 0 0; display: grid; gap: 8px; }
+    .fk-card { background: #fff; padding: 14px 16px; display: grid; gap: 8px; font-size: 13px; line-height: 18px; }
+    .fk-card h3 { margin: 0; font-size: 14px; font-weight: 500; }
+    .fk-prod { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
+    .fk-img { width: 56px; height: 56px; border-radius: 4px; background: var(--fk-bg); display: grid; place-items: center; color: var(--fk-text-2); }
+    .fk-sub { color: var(--fk-text-2); font-size: 12px; }
+    .fk-banner { border-radius: 4px; padding: 10px 12px; font-size: 13px; line-height: 18px; display: grid; gap: 4px; }
+    .fk-banner strong { font-size: 14px; font-weight: 500; }
+    .fk-banner.wait { background: #eef4ff; color: #133f8a; }
+    .fk-banner.fail { background: #fdecec; color: var(--fk-red); }
+    .fk-banner.check { background: var(--fk-amber-bg); color: #5c4300; }
+    .fk-banner.ok { background: #e8f6ec; color: #1b6e30; }
+    .track { list-style: none; margin: 4px 0 0; padding: 0; }
+    .track li { position: relative; padding: 0 0 14px 24px; font-size: 13px; line-height: 18px; }
+    .track li::before { content: ""; position: absolute; left: 3px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--fk-green); }
+    .track li::after { content: ""; position: absolute; left: 7px; top: 16px; bottom: 0; width: 2px; background: var(--fk-green); }
+    .track li:last-child { padding-bottom: 0; }
+    .track li:last-child::after { display: none; }
+    .track li.fail::before { background: var(--fk-red); }
+    .track li.hold::before { background: #f0a800; }
+    .track li.next::before { background: #fff; border: 2px solid #c2c2c2; width: 6px; height: 6px; }
+    .track li.next { color: var(--fk-text-2); }
+    .track li span { display: block; font-size: 12px; color: var(--fk-text-2); }
+    .fk-btn { border: 0; border-radius: 4px; padding: 11px 12px; font: 500 14px var(--font); background: var(--fk-blue); color: #fff; cursor: pointer; width: 100%; }
+    .fk-link { background: none; border: 0; padding: 4px 0; color: var(--fk-blue); font: 500 13px var(--font); cursor: pointer; justify-self: start; }
+    .phone :focus-visible { outline: 2px solid var(--fk-blue); outline-offset: 2px; }
+    .ph-nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #fff; border-top: 1px solid var(--fk-line); padding: 8px 0 10px; font-size: 11px; color: var(--fk-text-2); text-align: center; }
+    .ph-nav .on { color: var(--fk-blue); font-weight: 700; }
+    .ph-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ph-chip { border: 1px solid var(--fk-line); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 500; color: var(--fk-blue); }
+
+    /* team view: flat cards, dark "internal" title bars */
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .panel + .panel, .grid2 + .panel, .panel + .grid2 { margin-top: 16px; }
+    .panel-bar { background: var(--slate); color: #fff; padding: 10px 18px; font-weight: 500; font-size: 14px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel-bar span { font-weight: 400; opacity: .8; }
+    .panel-body { padding: 18px; }
+    .src-note { margin: 0 0 16px; padding: 8px 12px; background: var(--warn-soft); color: var(--warn); border-radius: 8px; font-size: 13px; min-height: 36px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; margin-bottom: 16px; }
+    .lbl { font-weight: 500; font-size: 13px; margin-bottom: 6px; display: block; color: var(--text-2); }
+    select, input[type=number] { height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); }
+    input[type=number] { width: 110px; font-variant-numeric: tabular-nums; }
+    .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); margin-bottom: 16px; }
+    .kpi { padding: 12px 12px 8px 0; min-width: 0; }
+    .kpi + .kpi { padding-left: 16px; border-left: 1px solid var(--line); }
+    .kpi .label { font-size: 13px; color: var(--text-2); }
+    .kpi b { display: block; font-size: 29px; line-height: 36px; font-weight: 400; font-variant-numeric: tabular-nums; }
+    .kpi .note { font-size: 12px; color: var(--text-2); min-height: 16px; }
+    .kpi.hl b { color: var(--accent-text); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-2); padding: 6px 8px; border-bottom: 1px solid var(--line-strong); }
+    td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    tr.sel td { background: var(--accent-soft); }
+    .hubbtn { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 500; color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+    .sub { color: var(--text-2); font-size: 12px; }
+    .barcell { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .bar { width: 96px; height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--bar); }
+    .bar i.hot { background: var(--accent); }
+    .badge { display: inline-block; font-size: 12px; font-weight: 500; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+    .badge.audit { background: var(--warn-soft); color: var(--warn); }
+    .badge.watch { background: var(--surface-2); color: var(--text-2); }
+    .badge.ok { background: var(--pos-soft); color: var(--pos); }
+    .grid2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+    .grid2 .panel + .panel { margin-top: 0; }
+    .weeks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; height: 132px; margin: 8px 0 4px; }
+    .weeks div { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+    .weeks i { display: block; width: 100%; max-width: 40px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; margin-top: 4px; }
+    .weeks span { color: var(--text-2); margin-top: 4px; }
+    .verify p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
+    .verify ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .verify li { margin-bottom: 4px; }
+    .verify a { color: var(--accent-text); font-weight: 500; }
+    .empty { color: var(--text-2); padding: 16px 0; }
+    dialog { background: var(--surface); color: var(--text); border: 0; border-radius: 16px; padding: 24px; width: min(440px, calc(100vw - 32px)); max-width: none; box-shadow: var(--shadow-high); }
+    dialog dt { font-weight: 700; margin-top: 10px; } dialog dd { margin: 2px 0 0; color: var(--text-2); }
+
+    @media (max-width: 1000px) {
+      .stage .wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 40px; padding-bottom: 40px; }
+      .headline { font-size: 30px; line-height: 38px; }
+      .cust:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .phone { margin: 0 auto; }
+      .grid2 { grid-template-columns: minmax(0, 1fr); }
+      .grid2 .panel + .panel { margin-top: 0; }
+    }
+    @media (max-width: 700px) {
+      .wrap { padding: 0 12px; }
+      .topbar .sub { display: none; }
+      .flow-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .flow-note { margin-left: 0; }
+      .flow li { min-width: 72px; }
+      .story { padding: 16px; }
+      .stat { flex-wrap: wrap; }
+      .stat b { font-size: 34px; line-height: 42px; }
+      .kpis { grid-template-columns: minmax(0, 1fr); }
+      .kpi + .kpi { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+      .hide-sm { display: none; }
+      td, th { padding: 7px 4px; }
+      .bar { width: 44px; }
+      .panel-body { padding: 12px; }
+      .phone { width: 100%; max-width: 360px; height: 680px; }
+      .record li { grid-template-columns: 72px 1fr; }
+      .viewswitch { gap: 8px; padding: 8px 12px; }
+      .viewswitch .side { font-size: 13px; white-space: nowrap; }
+    }
   </style>
   <script>
     // Live site only (*.vercel.app): the data comes from /api/data and usage goes to PostHog. Locally and in
@@ -40,44 +264,375 @@
       };
       document.head.append(s);
     }
+    // Light by default; dark only if the visitor chose it before.
+    document.documentElement.dataset.theme = localStorage.getItem("theme") === "dark" ? "dark" : "light";
   </script>
 </head>
 <body>
-  <header>
-    <h1>Show Ekart exactly which hubs and pincodes fake the first delivery attempt</h1>
-    <button class="btn" id="about">About</button>
-    <button class="btn btn-blue" id="g-start">Guide me</button>
+  <header class="topbar">
+    <div class="wrap">
+      <span class="mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></span>
+      <h1>Attempt evidence check</h1>
+      <span class="sub">Data prototype for Flipkart's Ekart, synthetic data</span>
+      <div class="actions">
+        <span class="theme">Dark theme <button class="switch" id="themetoggle" role="switch" aria-checked="false" aria-label="Dark theme"><span class="knob"></span></button></span>
+        <button class="btn btn-accent" id="g-start">Guide me</button>
+        <button class="btn" id="about">About</button>
+      </div>
+    </div>
   </header>
-  <main>
-    <section class="panel" id="app">
-      <!-- The prototype: one screen, real inputs that recompute results from the data in this folder. -->
+
+  <section class="stage" aria-label="The finding">
+    <div class="wrap">
+      <div>
+        <p class="kicker">Failed first delivery attempts, one region, 6 weeks</p>
+        <h2 class="headline">Find the hubs where "customer not available" has no call behind it</h2>
+        <p class="stat"><b id="s-num">–</b><span id="s-text">of the worst hub's failed first attempts had no call and no departure scan<small id="s-small">synthetic data</small></span></p>
+      </div>
+      <div class="story" aria-label="The problem and the fix">
+        <div class="flow-row">
+          <span class="flow-label">Today</span>
+          <ol class="flow">
+            <li>Out for delivery</li><li class="bad">Marked "customer not available"</li><li class="bad">Nobody checks calls or scans</li><li class="bad">Customer waits, calls support</li>
+          </ol>
+        </div>
+        <div class="flow-row">
+          <span class="flow-label fix">Fix</span>
+          <ol class="flow">
+            <li>Out for delivery</li><li>Marked "customer not available"</li><li class="new">Check: a call? left the hub?</li><li class="good">Hub audited, re-attempt first next day</li>
+          </ol>
+        </div>
+        <p class="flow-note" id="flow-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap switchbar">
+    <div class="viewswitch">
+      <span class="side side-c on" data-view="cust">Customer view</span>
+      <button class="switch" id="viewtoggle" role="switch" aria-checked="false" aria-label="Show the Ekart team view"><span class="knob"></span></button>
+      <span class="side side-t" data-view="team">Ekart team view</span>
+    </div>
+    <p class="live"><span class="live-dot" aria-hidden="true"></span><b>Live prototype</b> <span id="live-hint">Follow one order through a failed first attempt.</span></p>
+  </div>
+
+  <main class="wrap">
+    <section class="cust" id="cust" aria-labelledby="cust-title">
+      <div>
+        <span class="side-tag">Customer view</span>
+        <h2 id="cust-title">One order, the day of the first attempt</h2>
+        <div class="seg" role="radiogroup" aria-label="Version of the app">
+          <input type="radio" name="mode" id="m-today" value="today"><label for="m-today">Today's app</label>
+          <input type="radio" name="mode" id="m-fix" value="fix" checked><label for="m-fix">With the evidence check</label>
+        </div>
+        <div class="howto" id="howto" aria-live="polite"></div>
+        <p class="record-head">What Ekart's own records show</p>
+        <ol class="record" id="record"></ol>
+        <div class="next-row">
+          <button class="btn btn-accent pulse" id="next">Next update</button>
+          <button class="btn" id="restart">Start over</button>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="ph-status" aria-hidden="true"><span>9:41</span><span>4G 76%</span></div>
+        <div class="appbar"><img src="logo.png" alt="Flipkart" width="85" height="24"><span>Order details</span></div>
+        <div class="ph-scroll">
+          <div class="screen" id="screen" aria-live="polite"></div>
+          <div class="screen" aria-hidden="true" style="padding-bottom:12px">
+            <div class="fk-card"><h3>Need help with this order?</h3><div class="ph-chips"><span class="ph-chip">Chat with us</span><span class="ph-chip">Change delivery date</span></div></div>
+            <div class="fk-card"><h3>Price details</h3><div class="fk-sub">Paid online, invoice available after delivery</div></div>
+            <div class="fk-card"><h3>Delivery address</h3><div class="fk-sub">Home. Delivery agent calls this number before arriving.</div></div>
+            <div class="fk-card"><h3>Order ID</h3><div class="fk-sub">Shown after delivery for returns and replacements</div></div>
+          </div>
+        </div>
+        <div class="ph-nav" aria-hidden="true"><span>Home</span><span>Categories</span><span class="on">Account</span><span>Cart</span></div>
+      </div>
+    </section>
+
+    <section class="team" id="team" aria-labelledby="rank-title" hidden>
+      <span class="side-tag">Ekart team view</span>
+      <div class="panel">
+        <div class="panel-bar">Hub ranking for the weekly audit <span id="updated">internal</span></div>
+        <div class="panel-body">
+          <h2 id="rank-title">Which hubs report failed first attempts with no evidence</h2>
+          <p class="src-note" id="src-note">Synthetic, not Ekart data.</p>
+          <div class="controls">
+            <div>
+              <label class="lbl" for="rule">Count a failed attempt as unsupported when</label>
+              <select id="rule">
+                <option value="both">no call and no departure scan (v1)</option>
+                <option value="either">no call or no departure scan</option>
+              </select>
+            </div>
+            <div><label class="lbl" for="c-trip">Cost of a re-attempt (₹)</label><input type="number" id="c-trip" min="0" max="1000" step="5" value="40"></div>
+            <div><label class="lbl" for="c-ask">Cost of a support contact (₹)</label><input type="number" id="c-ask" min="0" max="1000" step="5" value="60"></div>
+          </div>
+          <div class="kpis">
+            <div class="kpi hl"><div class="label">Unsupported, whole region</div><b id="k-region">–</b><div class="note" id="n-region"></div></div>
+            <div class="kpi"><div class="label">Hubs to audit this week</div><b id="k-audit">–</b><div class="note" id="n-audit"></div></div>
+            <div class="kpi"><div class="label">Cost of re-attempts and contacts they caused</div><b id="k-cost">–</b><div class="note" id="n-cost"></div></div>
+          </div>
+          <table>
+            <thead><tr>
+              <th class="n">#</th><th>Hub</th><th class="n hide-sm">Failed first attempts</th><th class="n">Unsupported</th>
+              <th class="n hide-sm">Rank by failure rate</th><th>Action</th>
+            </tr></thead>
+            <tbody id="hubrows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-bar">Pincode drill-down <span>internal</span></div>
+          <div class="panel-body">
+            <div class="controls">
+              <div><label class="lbl" for="hubsel">Hub</label><select id="hubsel"></select></div>
+            </div>
+            <h2 id="pin-title">Pincodes</h2>
+            <table>
+              <thead><tr><th>Pincode</th><th class="n">From hub</th><th class="n hide-sm">Failed</th><th class="n">Unsupported</th><th class="n">Share of hub</th></tr></thead>
+              <tbody id="pinrows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-bar">Week by week <span>internal</span></div>
+          <div class="panel-body">
+            <h2 id="week-title">Unsupported share by week</h2>
+            <div class="weeks" id="weeks" aria-label="Unsupported share of failed first attempts, by week"></div>
+            <p class="sub" id="week-note"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">What it costs the customer <span>internal</span></div>
+        <div class="panel-body">
+          <table>
+            <thead><tr><th>Failed first attempt</th><th class="n">Shipments</th><th class="n">Extra days to delivery</th><th class="n hide-sm">Waited 3+ days</th><th class="n hide-sm">Contacted support</th></tr></thead>
+            <tbody id="impactrows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-bar">Check the numbers <span>source</span></div>
+        <div class="panel-body verify">
+          <p>The sample records are in the CSV files; these SQL queries produce every number on this page.</p>
+          <ul>
+            <li><a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/sql/queries.sql#L7-L25" target="_blank" rel="noopener">Region summary SQL</a> (the evidence rule and the headline share)</li>
+            <li><a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/sql/queries.sql#L27-L58" target="_blank" rel="noopener">Hub ranking SQL</a> (unsupported rate, rank by failure rate, re-attempts and contacts)</li>
+            <li><a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/sql/queries.sql#L60-L82" target="_blank" rel="noopener">Pincode drill-down SQL</a> and <a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/sql/queries.sql#L84-L102" target="_blank" rel="noopener">weekly trend SQL</a></li>
+            <li><a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/sql/queries.sql#L142-L172" target="_blank" rel="noopener">Customer impact SQL</a> (extra days, support contacts)</li>
+            <li><a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/data/attempts.csv" target="_blank" rel="noopener">data/attempts.csv</a>, <a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/data/calls.csv" target="_blank" rel="noopener">data/calls.csv</a>, <a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/data/scans.csv" target="_blank" rel="noopener">data/scans.csv</a>, <a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/data/pincodes.csv" target="_blank" rel="noopener">data/pincodes.csv</a> and <a href="https://github.com/Aditya2705gupta/flipkart-show-ekart-exactly-which-hubs-and-pincod/blob/main/data/support_contacts.csv" target="_blank" rel="noopener">data/support_contacts.csv</a></li>
+          </ul>
+        </div>
+      </div>
     </section>
   </main>
 
   <dialog id="intro" aria-labelledby="intro-title">
-    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Show Ekart exactly which hubs and pincodes fake the first delivery attempt</h2>
+    <h2 id="intro-title" style="margin:0 0 4px;font-size:18px">Find the hubs where "customer not available" has no call behind it</h2>
     <dl id="intro-body"></dl>
-    <form method="dialog" style="margin-top:16px"><button class="btn btn-blue">Try it</button></form>
+    <form method="dialog" style="margin-top:16px"><button class="btn btn-accent">Try it</button></form>
   </dialog>
   <script>
     // Intro dialog from project.json (copied next to this page by check.sh); shown once per browser.
     const intro = document.getElementById("intro");
     fetch("project.json").then((r) => r.json()).then(({ intro: i }) => {
       const rows = [["The problem", i.problem], ["Evidence", i.evidence], ["What this does", i.solution], ["Try first", i.tryFirst]];
-      document.getElementById("intro-body").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd></dd>`).join("");
+      document.getElementById("intro-body").innerHTML = rows.map(() => "<dt></dt><dd></dd>").join("");
+      document.querySelectorAll("#intro-body dt").forEach((dt, n) => (dt.textContent = rows[n][0]));
       document.querySelectorAll("#intro-body dd").forEach((dd, n) => (dd.textContent = rows[n][1]));
-      if (!localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
+      if (!navigator.webdriver && !localStorage.getItem("introSeen")) { intro.showModal(); localStorage.setItem("introSeen", "1"); }
     }).catch(() => {});
     document.getElementById("about").onclick = () => intro.showModal();
 
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    const pct = (v) => `${Number(v).toFixed(1)}%`;
+    const inr = (v) => `₹${Math.round(v).toLocaleString("en-IN")}`;
+    const REASON = { customer_unavailable: "Customer not available", address_mismatch: "Pincode-address mismatch", door_locked: "Door locked", customer_refused: "Customer refused", cod_not_ready: "Cash not ready" };
+    const day = (iso, plus = 0) => { const d = new Date(iso.slice(0, 10) + "T00:00:00"); d.setDate(d.getDate() + plus); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
+    const clock = (ts) => new Date(ts.replace(" ", "T")).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    let V = null, S = null;   // V: the views from loadData(); S: the sample attempt the customer view follows
+
+    // ---- Customer view: one order with a failed first attempt that had no call and no departure scan ----
+    let mode = "fix", t = 0, answered = false;
+    function story() {
+      const hub = S ? `Hub ${S.hub_id.slice(1)}` : "the hub", at = S ? clock(S.reported_at) : "evening";
+      const reason = S ? REASON[S.failure_reason] : "Customer not available", d = S ? S.attempt_date : "2026-12-01";
+      const shared = [["Morning", "Assigned to a rider for delivery, out for delivery"]];
+      if (mode === "today") return { rec: [...shared,
+          [at, `Marked failed: "${reason}". Call log: no call. Hub scans: never left ${hub}.`, "bad"],
+          [day(d, 1), "Nobody compares the reason with calls or scans. Rescheduled.", "bad"],
+          [day(d, 2), "Customer contacts support, then the parcel is delivered", "bad"]],
+        phone: [
+          { st: "wait", head: "Arriving today", body: "Out for delivery. Our delivery agent will reach you soon.", track: [["Out for delivery", "Today, morning"]] },
+          { st: "fail", head: "Delivery unsuccessful", body: `${reason}. We will try again.`, track: [["Out for delivery", "Today, morning"], [`Delivery unsuccessful: ${reason.toLowerCase()}`, `Today, ${at}`, "fail"]] },
+          { st: "wait", head: `Rescheduled to ${day(d, 2)}`, body: "You will get an update when it is out for delivery.", track: [["Out for delivery", day(d)], [`Delivery unsuccessful: ${reason.toLowerCase()}`, `${day(d)}, ${at}`, "fail"], ["Delivery rescheduled", day(d, 1), "hold"]] },
+          { st: "ok", head: `Delivered ${day(d, 2)}`, body: "Two days late. You had to chat with support to find out why.", track: [["Out for delivery", day(d)], [`Delivery unsuccessful: ${reason.toLowerCase()}`, `${day(d)}, ${at}`, "fail"], ["Delivery rescheduled", day(d, 1), "hold"], ["Delivered", day(d, 2)]] },
+        ] };
+      return { rec: [...shared,
+          [at, `Marked failed: "${reason}". Check finds no call and no departure scan: unsupported.`, "check"],
+          [day(d, 1), `Re-attempt goes first on the route. ${hub} is on this week's audit list.`, "good"],
+          [day(d, 1), "Delivered one day after the first attempt", "good"]],
+        phone: [
+          { st: "wait", head: "Arriving today", body: "Out for delivery. Our delivery agent will reach you soon.", track: [["Out for delivery", "Today, morning"]] },
+          { st: "check", head: "Your delivery did not happen today", body: answered ? `Thanks. Your answer goes to ${hub}'s review.` : "We could not confirm an attempt at your address, so your order is first on tomorrow's route.", ask: !answered, track: [["Out for delivery", "Today, morning"], ["Attempt not confirmed, re-attempt booked", `Today, ${at}`, "hold"]] },
+          { st: "wait", head: "Arriving today, first stop", body: "Out for delivery early on the route.", track: [["Out for delivery", day(d)], ["Attempt not confirmed, re-attempt booked", `${day(d)}, ${at}`, "hold"], ["Out for delivery, first stop", day(d, 1)]] },
+          { st: "ok", head: `Delivered ${day(d, 1)}`, body: "One day after the missed attempt, no support chat needed.", track: [["Out for delivery", day(d)], ["Attempt not confirmed, re-attempt booked", `${day(d)}, ${at}`, "hold"], ["Out for delivery, first stop", day(d, 1)], ["Delivered", day(d, 1)]] },
+        ] };
+    }
+    function render() {
+      const s = story(), p = s.phone[t];
+      const upcoming = t < 3 ? `<li class="next">Delivery<span>Expected soon</span></li>` : "";
+      $("screen").innerHTML = `
+        <div class="fk-card"><div class="fk-prod"><div class="fk-img" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/></svg></div>
+          <div><h3>Mixer grinder, 3 jars</h3><div class="fk-sub">Shipping to home${S ? `, pincode ${S.pincode}` : ""}</div></div></div></div>
+        <div class="fk-card">
+          <div class="fk-banner ${p.st}"><strong>${esc(p.head)}</strong><span>${esc(p.body)}</span></div>
+          ${p.ask ? `<button class="fk-btn pulse" id="home">I was home, no one called</button><button class="fk-link" id="missed">I missed the call</button>` : ""}
+          <ol class="track">${p.track.map(([a, b, c]) => `<li class="${c || ""}">${esc(a)}<span>${esc(b)}</span></li>`).join("")}${upcoming}</ol>
+        </div>`;
+      $("record").innerHTML = s.rec.map(([when, what, cls], i) => `<li class="${i <= t ? `shown ${cls || ""}` : ""} ${i === t ? "now" : ""}"><b>${i <= t ? esc(when) : ""}</b><span>${i <= t ? esc(what) : ""}</span></li>`).join("");
+      const wait = mode === "fix" && t === 1 && !answered, end = t === 3;
+      $("next").disabled = wait || end;
+      $("next").classList.toggle("pulse", !wait && !end);
+      const tip = wait ? "The check caught the attempt, so the app asks instead of blaming you. Tap \"I was home, no one called\" in the phone."
+        : end && mode === "today" ? "The false reason reached the customer and nobody checked it. Flip the switch above to the Ekart team view to see which hubs this happens at."
+        : end ? "Delivered a day after the missed attempt. Now tap \"Today's app\" above to see the same order as it goes today."
+        : mode === "today" ? "Same order, today's app. Tap \"Next update\" and watch the phone and the records."
+        : "You are the customer waiting at home. Tap \"Next update\" to follow the order.";
+      $("howto").innerHTML = "<b>How to try it</b>";
+      $("howto").append(tip);
+      const answer = (how) => { answered = true; track("feature_used", { feature: how }); render(); };
+      if ($("home")) $("home").onclick = () => answer("customer_was_home");
+      if ($("missed")) $("missed").onclick = () => answer("customer_missed_call");
+    }
+    function restart() { t = 0; answered = false; render(); }
+    $("next").onclick = () => { t++; track("step_done", { step: `update_${t}`, mode }); render(); };
+    $("restart").onclick = restart;
+    document.querySelectorAll("input[name=mode]").forEach((r) => (r.onchange = () => { mode = r.value; track("step_done", { step: `mode_${mode}` }); restart(); }));
+    render();
+
+    // ---- One switch between the customer view (default) and the Ekart team view ----
+    function showView(which) {
+      const team = which === "team";
+      $("cust").hidden = team; $("team").hidden = !team;
+      $("viewtoggle").setAttribute("aria-checked", team);
+      document.querySelector(".side-c").classList.toggle("on", !team);
+      document.querySelector(".side-t").classList.toggle("on", team);
+      $("live-hint").textContent = team ? "Change the rule, the costs or the hub: the ranking and the drill-down recompute." : "Follow one order through a failed first attempt.";
+      track("feature_used", { feature: "switch_view", view: which });
+    }
+    $("viewtoggle").onclick = () => showView($("team").hidden ? "team" : "cust");
+    document.querySelectorAll(".viewswitch .side").forEach((e) => (e.onclick = () => showView(e.dataset.view)));
+    if (location.hash === "#team") showView("team");
+
+    function setTheme(dark) {
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      $("themetoggle").setAttribute("aria-checked", dark);
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    }
+    $("themetoggle").onclick = () => setTheme(document.documentElement.dataset.theme !== "dark");
+    setTheme(document.documentElement.dataset.theme === "dark");
+
+    // ---- Team view: hub ranking under the chosen rule, the pincode drill-down and the weekly trend ----
+    let hubSel = "H03";
+    function team() {
+      if (!V) return;
+      const either = $("rule").value === "either", region = V.region_summary[0];
+      const regionPct = either ? region.either_pct : region.unsupported_pct;
+      const hubs = V.hub_ranking.map((h) => ({ ...h, n: either ? h.either_missing : h.unsupported, p: either ? h.either_pct : h.unsupported_pct,
+        trips: either ? h.re_attempts_either : h.re_attempts_unsupported, asks: either ? h.contacts_either : h.contacts_unsupported }))
+        .sort((a, b) => b.p - a.p || a.hub_id.localeCompare(b.hub_id));
+      const action = (h) => (h.p >= 2 * regionPct ? ["audit", "Audit this week"] : h.p >= regionPct ? ["watch", "Watch"] : ["ok", "No action"]);
+      const audit = hubs.filter((h) => action(h)[0] === "audit");
+      const cTrip = Math.max(0, +$("c-trip").value || 0), cAsk = Math.max(0, +$("c-ask").value || 0);
+      const trips = hubs.reduce((s, h) => s + h.trips, 0), asks = hubs.reduce((s, h) => s + h.asks, 0);
+      const n = hubs.reduce((s, h) => s + h.n, 0);
+      $("k-region").textContent = pct(regionPct);
+      $("n-region").textContent = `${n.toLocaleString("en-IN")} of ${region.failed_first.toLocaleString("en-IN")} failed first attempts`;
+      $("k-audit").textContent = audit.length;
+      $("n-audit").textContent = audit.length ? `${audit.map((h) => h.hub_name).join(" and ")}: ${pct(100 * audit.reduce((s, h) => s + h.n, 0) / n)} of the unsupported attempts` : "No hub at twice the region's share";
+      $("k-cost").textContent = inr(trips * cTrip + asks * cAsk);
+      $("n-cost").textContent = `${trips} re-attempts and ${asks} support contacts in 6 weeks`;
+      const max = Math.max(...hubs.map((h) => h.p), 1);
+      $("hubrows").innerHTML = hubs.map((h, i) => {
+        const [cls, label] = action(h);
+        return `<tr class="${h.hub_id === hubSel ? "sel" : ""}">
+          <td class="n">${i + 1}</td>
+          <td><button class="hubbtn" data-hub="${h.hub_id}" aria-pressed="${h.hub_id === hubSel}">${esc(h.hub_name)}</button><div class="sub">${esc(h.tier)}</div></td>
+          <td class="n hide-sm">${pct(h.failed_pct)}<div class="sub">${h.failed} of ${h.first_attempts.toLocaleString("en-IN")}</div></td>
+          <td class="n"><div class="barcell"><div class="bar"><i class="${cls === "audit" ? "hot" : ""}" style="width:${(100 * h.p) / max}%"></i></div>${pct(h.p)}</div><div class="sub">${h.n} of ${h.failed}</div></td>
+          <td class="n hide-sm">${h.rank_failed}</td>
+          <td><span class="badge ${cls}">${label}</span></td></tr>`;
+      }).join("");
+      document.querySelectorAll(".hubbtn").forEach((b) => (b.onclick = () => { pickHub(b.dataset.hub); track("feature_used", { feature: "hub_row" }); }));
+
+      const hub = hubs.find((h) => h.hub_id === hubSel);
+      const pins = V.pincode_drilldown.filter((p) => p.hub_id === hubSel)
+        .map((p) => ({ ...p, n: either ? p.either_missing : p.unsupported }))
+        .sort((a, b) => b.n - a.n || b.distance_km - a.distance_km);
+      $("pin-title").textContent = `${hub.hub_name}: ${hub.n} unsupported of ${hub.failed} failed first attempts`;
+      $("pinrows").innerHTML = pins.map((p) => `<tr>
+          <td>${p.pincode}</td><td class="n">${p.distance_km} km</td><td class="n hide-sm">${p.failed}</td>
+          <td class="n">${p.n}</td><td class="n">${hub.n ? pct((100 * p.n) / hub.n) : "–"}</td></tr>`).join("");
+
+      const weeks = V.hub_weekly_trend.filter((w) => w.hub_id === hubSel);
+      const wmax = Math.max(...weeks.map((w) => w.unsupported_pct), 10);
+      $("week-title").textContent = `${hub.hub_name}: unsupported share by week`;
+      $("weeks").innerHTML = weeks.map((w) => `<div title="${w.unsupported} of ${w.failed}">${pct(w.unsupported_pct)}<i style="height:${(80 * w.unsupported_pct) / wmax}px"></i><span>${day(w.week).split(" ").slice(1).join(" ")}</span></div>`).join("");
+      $("week-note").textContent = "Two-signal rule (v1), weeks starting on the date shown. Hover a bar for the counts.";
+    }
+    function pickHub(id) { hubSel = id; $("hubsel").value = id; team(); }
+    $("rule").addEventListener("change", () => { team(); track("step_done", { step: "rule_changed", rule: $("rule").value }); });
+    ["c-trip", "c-ask"].forEach((id) => $(id).addEventListener("input", () => { team(); track("feature_used", { feature: "cost_changed" }); }));
+    $("hubsel").addEventListener("change", () => { pickHub($("hubsel").value); track("step_done", { step: "hub_drilldown" }); });
+
+    loadData().then((d) => {
+      V = d.views;
+      const r = V.region_summary[0], top = V.hub_ranking[0];
+      S = V.flagged_attempts.find((a) => a.hub_id === top.hub_id && a.evidence === "unsupported") || null;
+      hubSel = top.hub_id;
+      $("hubsel").innerHTML = V.hub_ranking.slice().sort((a, b) => a.hub_id.localeCompare(b.hub_id))
+        .map((h) => `<option value="${h.hub_id}">${esc(h.hub_name)} (${esc(h.tier)})</option>`).join("");
+      $("hubsel").value = hubSel;
+      $("s-num").textContent = pct(top.unsupported_pct);
+      $("s-text").firstChild.textContent = `of ${top.hub_name}'s failed first attempts had no call and no departure scan`;
+      $("s-small").textContent = `against ${pct(r.unsupported_pct)} for the region, synthetic data`;
+      const two = V.hub_ranking.slice(0, 2), twoN = two[0].unsupported + two[1].unsupported;
+      const raw = V.hub_ranking.find((h) => h.rank_failed === 2);
+      $("flow-note").textContent = `Synthetic sample: ${r.unsupported} of ${r.failed_first.toLocaleString("en-IN")} failed first attempts had neither signal, and ${two[0].hub_name} and ${two[1].hub_name} hold ${pct((100 * twoN) / r.unsupported)} of them. ${raw.hub_name} ranks 2nd on failure rate but ${raw.rank_unsupported}th here.`;
+      $("src-note").textContent = `Synthetic, not Ekart data: ${r.first_attempts.toLocaleString("en-IN")} first delivery attempts across ${V.hub_ranking.length} hubs and ${V.pincode_drilldown.length} pincodes, ${day(r.first_day)} to ${day(r.last_day)} 2026. Failure rates, fake rates and costs are my assumptions.`;
+      if (d.fetched_at) $("updated").textContent = `Data last updated ${new Date(d.fetched_at.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`;
+      const imp = V.customer_impact, label = { unsupported: "No call, no departure scan", weak: "One signal missing", supported: "Call and departure scan" };
+      $("impactrows").innerHTML = imp.map((x) => `<tr><td>${label[x.evidence]}</td><td class="n">${x.shipments}</td><td class="n">${x.avg_extra_days.toFixed(1)} days</td><td class="n hide-sm">${pct(x.waited_3plus_pct)}</td><td class="n hide-sm">${pct(x.contact_pct)}</td></tr>`).join("");
+      render();
+      team();
+    }).catch(() => {
+      $("hubrows").innerHTML = `<tr><td colspan="6" class="empty">Could not load the hub data. Reload the page; if it keeps failing, run ./check.sh to rebuild data.json.</td></tr>`;
+    });
   </script>
   <script src="guide.js"></script>
   <script>
-    // Step-by-step guide ("Prototype page layout" item 8 in build_project.md): one step per tap of the main
-    // journey, then the view switch and "Check the numbers". See the top of guide.js for the step format.
+    // Guide: one step at a time; it rings the next thing to tap and moves on when the visitor does it.
     Guide.init({
-      reset: () => {},
-      steps: [],
+      reset: () => { showView("cust"); $("m-fix").checked = true; mode = "fix"; restart();
+        $("rule").value = "both"; $("c-trip").value = 40; $("c-ask").value = 60; if (V) pickHub(V.hub_ranking[0].hub_id); },
+      steps: [
+        { el: "#next", text: "Tap \"Next update\"", why: "The rider marks the attempt failed in the evening. The check looks for a call and a departure scan.", done: () => mode === "fix" && t >= 1 },
+        { el: "#home", text: "Tap \"I was home, no one called\" in the phone", why: "Neither signal was there, so the app asks instead of blaming the customer.", done: () => answered },
+        { el: "#next", text: "Tap \"Next update\" until it is delivered", why: "The re-attempt goes first on the next day's route.", done: () => mode === "fix" && t >= 3, count: () => `${Math.max(0, t - 1)} of 2 taps` },
+        { el: "label[for=m-today]", text: "Now tap \"Today's app\" to compare", why: "The same order as it goes today.", done: () => mode === "today" },
+        { el: "#next", text: "Tap \"Next update\" until the end", why: "The false reason reaches the customer, and nobody checks it.", done: () => mode === "today" && t >= 3, count: () => `${t} of 3 taps` },
+        { el: "#viewtoggle", text: "Flip this switch to the Ekart team view", why: "Which hubs report failed attempts with no evidence.", done: () => !$("team").hidden },
+        { el: "#rule", text: "Pick the other rule", why: "The stricter v1 rule flags fewer attempts; the looser one flags more, including some genuine failures.", done: () => $("rule").value === "either" },
+        { el: "#hubsel", text: "Pick another hub", why: "The pincodes and weeks behind that hub's number.", done: () => V && hubSel !== V.hub_ranking[0].hub_id },
+        { el: ".verify", text: "Every number links to its SQL and CSV here", why: "That's the whole prototype. Tap \"Guide me\" any time to go again.", finish: true },
+      ],
     });
   </script>
 </body>

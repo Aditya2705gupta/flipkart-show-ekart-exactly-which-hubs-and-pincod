@@ -24,3 +24,20 @@ def test_every_query_runs_on_neon():
     load()
     for name in queries():
         assert len(run(name)), f"{name} returned no rows"
+
+
+def test_sql_and_python_rule_agree_and_guardrail_holds():
+    # runs after test_every_query_runs_on_neon, which loaded this data
+    import json
+
+    import pandas as pd
+    from model.evidence import evidence, main
+    d = Path(__file__).parent.parent / "data"
+    ev = evidence(pd.read_csv(d / "attempts.csv"), pd.read_csv(d / "calls.csv"), pd.read_csv(d / "scans.csv"))
+    s = run("region_summary").iloc[0]
+    assert (ev.evidence == "unsupported").sum() == s.unsupported
+    assert (ev.evidence == "weak").sum() == s.weak
+    m = main()
+    assert m["rule_both_missing"]["genuine_flagged_pct"] < 1, "v1 must not flag genuine failures"
+    assert m["top2_by_unsupported_rate"] == m["true_top2_hubs"]
+    assert json.loads((Path(__file__).parent.parent / "model" / "metrics.json").read_text()) == m

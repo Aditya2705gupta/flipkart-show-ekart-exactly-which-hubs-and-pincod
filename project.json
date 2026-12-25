@@ -1,23 +1,27 @@
 {
-  "track": "REPLACE: product or data",
+  "track": "data",
   "teardown": "phone",
   "dataSource": {
-    "kind": "REPLACE: live, api, kaggle or synthetic",
+    "kind": "synthetic",
     "urls": [],
-    "why": ""
+    "why": "Delivery attempts by Ekart hub and pincode are internal Flipkart data with no public source, and the one public proxy (App Store review RSS, itunes.apple.com) is now disallowed by its robots.txt (Disallow: /*/rss/* and /search*, checked 2026-12-25), so the attempt log is synthetic, shaped by the failed-attempt complaints quoted in RESEARCH.md."
   },
-  "title": "REPLACE: the outcome, not the tool",
-  "summary": "REPLACE: 2–3 sentences: the problem, what was built, the headline result",
-  "pitch": "REPLACE: one or two lines for the LinkedIn message, 40 words max",
-  "headlineMetric": "REPLACE: the one number, e.g. median refund wait 3.1 → 1.4 days",
+  "title": "Find the Ekart hubs where \"customer not available\" has no call behind it",
+  "summary": "Failed delivery reasons are typed in by the last mile and nobody checks them against the call log or hub scans. I built a SQL and Python check that flags failed first attempts with no call and no hub-departure scan, and ranks hubs and pincodes by it. On synthetic data for one region, Hub 03 had 40.5% unsupported failed first attempts against 14.8% for the region.",
+  "pitch": "Reviewers say Flipkart parcels get \"delivery unsuccessful\" updates with no call. I built a check that ranks Ekart hubs by failed attempts with no call and no departure scan; on synthetic data, two hubs held 58.5% of them.",
+  "headlineMetric": "40.5% of Hub 03's failed first attempts had no call and no departure scan, against 14.8% region-wide (synthetic data)",
   "skills": [
     "SQL",
-    "Python"
+    "Python",
+    "pandas",
+    "scikit-learn",
+    "Tableau",
+    "Business analysis"
   ],
   "intro": {
-    "problem": "REPLACE: what is broken today, one sentence",
-    "evidence": "REPLACE: the public evidence, one sentence",
-    "solution": "REPLACE: what this prototype does, one sentence",
-    "tryFirst": "REPLACE: the first thing to click or change"
+    "problem": "When a first delivery attempt fails, the reason (\"customer not available\") is typed in by the last mile and nobody checks it against calls or scans.",
+    "evidence": "A reviewer's parcel sat 16 km away for a week with fake \"Delivery Unsuccessful\" updates and no call from an agent (App Store review mirrored on mwm.ai).",
+    "solution": "Flags failed first attempts with no call and no hub-departure scan, and ranks hubs and pincodes for a weekly audit. Synthetic data.",
+    "tryFirst": "Tap \"Next update\" in the customer view, then flip the switch to the Ekart team view."
   }
 }
